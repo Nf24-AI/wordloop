@@ -36,6 +36,26 @@ for(const [name,engine] of Object.entries(ENGINES)){
       await context.close();
     });
 
+    await t.test('nothing due, future review: the hero announces next review without a duplicate empty tile',async()=>{
+      const {context,page,errors}=await freshPage(browser,server.base);
+      await seed(page,[['future','مستقبل',2*D,D]]);await page.reload();await page.waitForSelector('.facts');
+      assert.match(await page.locator('.hero .lead').innerText(),/أقرب مراجعة/);
+      assert.equal(await page.locator('[data-home=next]').count(),0);
+      assert.match(await page.locator('[data-home=last-added]').innerText(),/مستقبل/);
+      assert.deepEqual(errors,[]);
+      await context.close();
+    });
+
+    await t.test('the actual stored meaning appears for a saved future card',async()=>{
+      const {context,page,errors}=await freshPage(browser,server.base);
+      await seed(page,[['crucial','مهم للغاية',2*D,D]]);await page.reload();await page.waitForSelector('.facts');
+      const last=page.locator('[data-home=last-added]');
+      assert.match(await last.innerText(),/crucial/);
+      assert.match(await last.innerText(),/مهم للغاية/);
+      assert.deepEqual(errors,[]);
+      await context.close();
+    });
+
     await t.test('latest card without a meaning shows the no-meaning hint, not an empty line',async()=>{
       const {context,page}=await freshPage(browser,server.base);
       await seed(page,[['beta','',D+2*H,2*D]]);await page.reload();await page.waitForSelector('.facts');
