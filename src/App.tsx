@@ -384,9 +384,15 @@ function AddPage({words,lib,deckParam,onSaved,notify,go}:{words:Word[];lib:Libra
   }
   /** #4: success is announced only once the saved card is in the refreshed list. */
   async function confirmVisible(word:Word){
-    const list=await onSaved();
-    if(list?.some(w=>w.id===word.id)){setUnsynced(null);setSaved(word.term);notify(F.saved(word.term));}
-    else{setSaved(null);setUnsynced(word);}
+    // The IndexedDB commit already succeeded. If refreshing the UI fails, keep the
+    // saved card's ID for a read-only retry; never resubmit it or strand the form busy.
+    try{
+      const list=await onSaved();
+      if(list?.some(w=>w.id===word.id)){setUnsynced(null);setSaved(word.term);notify(F.saved(word.term));}
+      else{setSaved(null);setUnsynced(word);}
+    }catch{
+      setSaved(null);setUnsynced(word);
+    }
   }
   const termHint=tried&&!term.trim()?(qa?Q.missingQuestion:F.missingTerm):tooLong?(qa?Q.tooLong(limit):F.tooLong(limit)):duplicate?(qa?Q.duplicate:F.duplicate):'';
   /** A question has one answer box; extra meaning boxes typed in word mode are folded into it (never dropped silently). */
